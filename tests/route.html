@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SilicaGuard route regression tests</title>
+<p>Serve the repository over HTTP and open this page.</p>
+<pre id="status">Running…</pre>
+<iframe src="../index.html" title="Calculator under test"></iframe>
+<script>
+const statusLine = document.getElementById('status');
+document.querySelector('iframe').addEventListener('load', event => {
+  try {
+    const app = event.target.contentDocument;
+    const route = app.getElementById('route');
+    const result = app.getElementById('result');
+    const picker = app.getElementById('stage-type');
+    function check(condition, message) {
+      if (!condition) throw new Error(message);
+    }
+    function add(name) {
+      picker.selectedIndex = Array.from(picker.options).findIndex(o => o.text === name);
+      app.getElementById('add-stage').click();
+    }
+    function remove(index) {
+      route.rows[index].querySelector('button').click();
+    }
+    function verifyOutputs() {
+      check(app.querySelectorAll('#log details').length === route.rows.length, 'Report stage count');
+      check(app.querySelectorAll('#chart circle').length === route.rows.length + 1, 'Chart point count');
+    }
+    check(route.rows.length === 5 && result.textContent === '8.6 g', 'Default route');
+    verifyOutputs();
+    const days = route.rows[0].querySelector('input');
+    days.value = '3';
+    remove(2);
+    check(route.rows[2].cells[0].textContent === 'Sea freight', 'Middle deletion');
+    while (route.rows.length > 1) remove(1);
+    const baseline = result.textContent;
+    add('Origin storage');
+    add('Origin storage');
+    check(route.rows.length === 3 && days.value === '3', 'Repeated stages retain user edits');
+    route.rows[1].querySelectorAll('input')[1].value = '10';
+    app.querySelector('button[onclick="calc()"]').click();
+    check(result.textContent !== baseline, 'Added stage affects calculation');
+    verifyOutputs();
+    remove(1);
+    remove(1);
+    check(result.textContent === baseline, 'Single warehouse result restored');
+    remove(0);
+    verifyOutputs();
+    add('Air freight');
+    check(route.rows.length === 1 && route.rows[0].cells[0].textContent === 'Air freight', 'Rebuild empty route');
+    verifyOutputs();
+    statusLine.textContent = 'PASS';
+  } catch (error) {
+    statusLine.textContent = 'FAIL: ' + error.message;
+  }
+});
+</script>

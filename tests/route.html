@@ -28,6 +28,23 @@ document.querySelector('iframe').addEventListener('load', event => {
     }
     check(route.rows.length === 5 && result.textContent === '8.6 g', 'Default route');
     verifyOutputs();
+    const calculate = app.querySelector('button[onclick="calc()"]');
+    const failures = [];
+    for (const values of [{RH:''}, {L:-500,W:-500}, {T:-273.15}, {cap:0}]) {
+      for (const [id,value] of Object.entries(values)) app.getElementById(id).value = value;
+      calculate.click();
+      if (!result.textContent.startsWith('Invalid') ||
+          ['detail','comparison','log','chart'].some(id => app.getElementById(id).textContent)) {
+        failures.push(JSON.stringify(values));
+      }
+      for (const id of Object.keys(values)) {
+        const field = app.getElementById(id);
+        field.value = field.defaultValue;
+      }
+      calculate.click();
+      check(result.textContent === '8.6 g', 'Recovery after invalid input');
+    }
+    check(!failures.length, 'Validation or stale output: ' + failures.join(', '));
     const days = route.rows[0].querySelector('input');
     days.value = '3';
     remove(2);
